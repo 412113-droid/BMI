@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>進階 BMI 健康助手</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(12px);
+        }
+        .dark .glass-card {
+            background: rgba(30, 41, 59, 0.98);
+        }
+        .custom-shadow {
+            box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        .history-item {
+            animation: slideIn 0.3s ease-out forwards;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen py-10 px-4">
+
+    <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <!-- 左側：輸入與主要計算區 -->
+        <div class="md:col-span-2 space-y-6">
+            <div class="glass-card rounded-3xl overflow-hidden custom-shadow border border-white/20 dark:border-slate-800">
+                <div class="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 text-white flex justify-between items-center">
+                    <div>
+                        <h1 class="text-2xl font-bold flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                            健康助手
+                        </h1>
+                        <p class="text-blue-100 text-xs mt-1">BMI 與腰圍綜合健康評估</p>
+                    </div>
+                    <button id="themeToggle" class="bg-white/10 p-2.5 rounded-2xl hover:bg-white/20 transition-all">
+                        <svg id="moonIcon" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="p-8 space-y-8">
+                    <!-- 輸入表單 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                        <div class="space-y-2">
+                            <label class="text-sm font-semibold text-slate-500 dark:text-slate-400">身高 (cm)</label>
+                            <input type="number" id="height" step="0.1" class="w-full bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-blue-500 rounded-2xl px-5 py-4 outline-none transition-all text-lg font-medium" placeholder="175">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-sm font-semibold text-slate-500 dark:text-slate-400">體重 (kg)</label>
+                            <input type="number" id="weight" step="0.1" class="w-full bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-blue-500 rounded-2xl px-5 py-4 outline-none transition-all text-lg font-medium" placeholder="70">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-sm font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                                腰圍 (cm) <span class="text-[10px] text-slate-400 font-normal">(選填)</span>
+                            </label>
+                            <input type="number" id="waist" step="0.1" class="w-full bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-blue-500 rounded-2xl px-5 py-4 outline-none transition-all text-lg font-medium" placeholder="80">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <button onclick="calculate()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-blue-500/30 transition-all active:scale-95">
+                            開始分析
+                        </button>
+                        <button onclick="clearForm()" class="px-6 py-4 bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 font-medium rounded-2xl transition-all">
+                            重置
+                        </button>
+                    </div>
+
+                    <!-- 分析結果 (預設隱藏) -->
+                    <div id="resultArea" class="hidden space-y-8 animate-fade-in border-t border-slate-100 dark:border-slate-800 pt-8">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-8 items-center">
+                            <div class="text-center sm:text-left space-y-2">
+                                <h3 class="text-slate-400 text-sm font-bold tracking-widest uppercase">您的 BMI 分析</h3>
+                                <div class="flex items-baseline gap-2 justify-center sm:justify-start">
+                                    <span id="bmiDisplay" class="text-6xl font-black text-blue-600">--</span>
+                                    <span id="bmiLabel" class="text-xl font-bold px-3 py-1 rounded-lg">--</span>
+                                </div>
+                                <p id="idealWeightArea" class="text-sm text-slate-500"></p>
+                            </div>
+                            
+                            <div class="space-y-4">
+                                <div id="waistResult" class="hidden p-4 rounded-2xl bg-orange-50 dark:bg-orange-900/20 border border-orange-100 dark:border-orange-900/30">
+                                    <p class="text-sm font-bold text-orange-700 dark:text-orange-400 mb-1">腰圍評估：<span id="waistStatus">--</span></p>
+                                    <p class="text-xs text-orange-600/80 dark:text-orange-400/80">男性應小於 90cm，女性應小於 80cm 以避免代謝症候群。</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 可視化量表 -->
+                        <div class="relative pt-6">
+                            <div class="flex justify-between text-[10px] font-bold text-slate-400 mb-2">
+                                <span>18.5 正常</span>
+                                <span>24.0 過重</span>
+                                <span>27.0 肥胖</span>
+                            </div>
+                            <div class="h-3 w-full bg-slate-100 dark:bg-slate-800 rounded-full flex overflow-hidden">
+                                <div class="h-full bg-blue-400" style="width: 18.5%"></div>
+                                <div class="h-full bg-green-500" style="width: 24%"></div>
+                                <div class="h-full bg-yellow-500" style="width: 10%"></div>
+                                <div class="h-full bg-red-500" style="width: 47.5%"></div>
+                            </div>
+                            <div id="pointer" class="absolute top-5 h-5 w-1 bg-slate-900 dark:bg-white transition-all duration-1000 shadow-xl" style="left: 0%">
+                                <div class="absolute -top-1 -left-1 w-3 h-3 bg-inherit rounded-full"></div>
+                            </div>
+                        </div>
+
+                        <!-- 建議內容 -->
+                        <div class="bg-blue-50 dark:bg-blue-900/20 p-6 rounded-3xl border border-blue-100 dark:border-blue-900/30">
+                            <h4 class="font-bold text-blue-800 dark:text-blue-300 mb-2 flex items-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                                </svg>
+                                健康生活建議
+                            </h4>
+                            <p id="advice" class="text-blue-700/80 dark:text-blue-300/80 text-sm leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右側：歷史紀錄 -->
+        <div class="space-y-6">
+            <div class="glass-card rounded-3xl p-6 custom-shadow border border-white/20 dark:border-slate-800 h-full">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="font-bold flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        最近紀錄
+                    </h2>
+                    <button onclick="clearHistory()" class="text-xs text-red-500 hover:underline">清空</button>
+                </div>
+                
+                <div id="historyList" class="space-y-3 max-h-[500px] overflow-y-auto pr-2">
+                    <div class="text-center py-10 text-slate-400 text-sm">暫無紀錄</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提示通知 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-2xl text-sm shadow-2xl opacity-0 translate-y-4 pointer-events-none transition-all duration-300"></div>
+
+    <script>
+        // --- 狀態管理與初始化 ---
+        let history = JSON.parse(localStorage.getItem('bmi_history') || '[]');
+        
+        window.onload = () => {
+            renderHistory();
+            if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.classList.add('dark');
+            }
+        };
+
+        // --- 主題功能 ---
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+        });
+
+        // --- 核心邏輯 ---
+        function calculate() {
+            const h = parseFloat(document.getElementById('height').value);
+            const w = parseFloat(document.getElementById('weight').value);
+            const waist = parseFloat(document.getElementById('waist').value);
+
+            if (!h || !w || h <= 0 || w <= 0) {
+                showToast("請填寫正確的身高與體重");
+                return;
+            }
+
+            const bmi = (w / ((h/100) ** 2)).toFixed(1);
+            
+            // 理想體重範圍 (BMI 18.5 ~ 24)
+            const minW = (18.5 * ((h/100) ** 2)).toFixed(1);
+            const maxW = (24 * ((h/100) ** 2)).toFixed(1);
+
+            let status, color, advice;
+            let percent = 0;
+
+            if (bmi < 18.5) {
+                status = "過輕";
+                color = "text-blue-500 bg-blue-100 dark:bg-blue-500/20";
+                advice = "您的體重偏輕，建議補充充足營養，並結合阻力訓練增加肌肉量。";
+                percent = (bmi / 18.5) * 18.5;
+            } else if (bmi < 24) {
+                status = "正常";
+                color = "text-green-500 bg-green-100 dark:bg-green-500/20";
+                advice = "體態非常理想！請繼續保持目前的健康飲食與規律運動習慣。";
+                percent = 18.5 + ((bmi - 18.5) / 5.5) * 24;
+            } else if (bmi < 27) {
+                status = "過重";
+                color = "text-yellow-600 bg-yellow-100 dark:bg-yellow-600/20";
+                advice = "微胖警訊。建議減少含糖飲料與加工食品，並增加每週的中強度有氧運動。";
+                percent = 42.5 + ((bmi - 24) / 3) * 10;
+            } else {
+                status = "肥胖";
+                color = "text-red-500 bg-red-100 dark:bg-red-500/20";
+                advice = "目前體重已進入肥胖範圍，可能增加代謝疾病風險，建議循序漸進減重，必要時諮詢專業醫師。";
+                percent = 52.5 + Math.min(((bmi - 27) / 13) * 47.5, 47.5);
+            }
+
+            // 更新 UI
+            document.getElementById('resultArea').classList.remove('hidden');
+            document.getElementById('bmiDisplay').innerText = bmi;
+            document.getElementById('bmiLabel').innerText = status;
+            document.getElementById('bmiLabel').className = `text-xl font-bold px-3 py-1 rounded-lg ${color}`;
+            document.getElementById('advice').innerText = advice;
+            document.getElementById('pointer').style.left = `${percent}%`;
+            document.getElementById('idealWeightArea').innerHTML = `您的理想體重範圍：<b>${minW} - ${maxW} kg</b>`;
+
+            // 腰圍邏輯
+            if (waist > 0) {
+                const wResult = document.getElementById('waistResult');
+                const wStatus = document.getElementById('waistStatus');
+                wResult.classList.remove('hidden');
+                // 簡易判斷 (可依性別細分，此處採一般標準提示)
+                wStatus.innerText = waist >= 90 ? "注意，腹部脂肪較多" : "腰圍指標良好";
+                wStatus.className = waist >= 90 ? "text-red-600 font-bold" : "text-green-600 font-bold";
+            } else {
+                document.getElementById('waistResult').classList.add('hidden');
+            }
+
+            addToHistory(bmi, status);
+            document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // --- 歷史紀錄功能 ---
+        function addToHistory(bmi, status) {
+            const entry = {
+                id: Date.now(),
+                date: new Date().toLocaleDateString(),
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                bmi: bmi,
+                status: status
+            };
+            history.unshift(entry);
+            history = history.slice(0, 10); // 只保留前 10 筆
+            localStorage.setItem('bmi_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            if (history.length === 0) {
+                list.innerHTML = '<div class="text-center py-10 text-slate-400 text-sm">暫無紀錄</div>';
+                return;
+            }
+
+            list.innerHTML = history.map(item => `
+                <div class="history-item p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl flex justify-between items-center border border-slate-100 dark:border-slate-700/50">
+                    <div>
+                        <div class="text-[10px] text-slate-400">${item.date} ${item.time}</div>
+                        <div class="font-bold text-lg text-blue-600">${item.bmi}</div>
+                    </div>
+                    <div class="text-xs font-bold px-2 py-1 rounded-md bg-white dark:bg-slate-900 shadow-sm text-slate-500">
+                        ${item.status}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function clearHistory() {
+            if (confirm("確定要刪除所有歷史紀錄嗎？")) {
+                history = [];
+                localStorage.removeItem('bmi_history');
+                renderHistory();
+            }
+        }
+
+        function clearForm() {
+            document.getElementById('height').value = '';
+            document.getElementById('weight').value = '';
+            document.getElementById('waist').value = '';
+            document.getElementById('resultArea').classList.add('hidden');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.add('opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                t.classList.remove('opacity-100', 'translate-y-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
